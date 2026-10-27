@@ -1,47 +1,134 @@
-const express = require('express');
-const db = require('./db');
 require('dotenv').config();
+
+const express = require('express');
+const cors = require('cors');
+const session = require('express-session');
+const db = require('./db');
+const bcrypt = require('bcryptjs');
+const MySQLSessionStore = require('./session-store');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const CLIENT_ORIGIN = process.env.CLIENT_ORIGIN || 'http://localhost:5173';
+const SESSION_SECRET = process.env.SESSION_SECRET;
+const SESSION_MAX_AGE = 8 * 60 * 60 * 1000;
+const SESSION_COOKIE_NAME = 'noliktava.sid';
 
-// Middleware to parse incoming JSON bodies
-app.use(express.json());
+if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
+  throw new Error('SESSION_SECRET must be set to a random value of at least 32 characters in .env');
+}
 
-// Example Route: Get all users from the database
-app.get('/users', async (req, res) => {
-  try {
-    // Using array destructuring because mysql2 returns [rows, fields]
-    const [rows] = await db.query('SELECT * FROM users');
-    res.json(rows);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: 'Database query failed' });
-  }
+const sessionStore = new MySQLSessionStore(db);
+
+sessionStore.on('error', (error) => {
+  console.error('MySQL session store error:', error);
 });
 
-// Example Route: Create a new user
-app.post('/users', async (req, res) => {
-  const { name, email } = req.body;
-  
-  if (!name || !email) {
-    return res.status(400).json({ error: 'Name and email are required' });
+app.use(cors({ origin: CLIENT_ORIGIN, credentials: true }));
+app.use(express.json());
+app.use(session({
+  name: SESSION_COOKIE_NAME,
+  secret: SESSION_SECRET,
+  store: sessionStore,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: SESSION_MAX_AGE
+  }
+}));
+
+function createUserSession(req, user) {
+  return new Promise((resolve, reject) => {
+    req.session.regenerate((error) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+
+      req.session.user = user;
+      req.session.save((saveError) => {
+        if (saveError) {
+          reject(saveError);
+          return;
+        }
+
+        resolve();
+      });
+    });
+  });
+}
+
+app.get('/auth/me', (req, res) => {
+  if (!req.session.user) {
+    return res.status(401).json({ error: 'Not logged in' });
+  }
+
+  res.json({ user: req.session.user });
+});
+
+app.post('/auth/logout', (req, res) => {
+  req.session.destroy((error) => {
+    if (error) {
+      console.error(error);
+      return res.status(500).json({ error: 'Logout could not be completed' });
+    }
+
+    res.clearCookie(SESSION_COOKIE_NAME, { httpOnly: true, sameSite: 'lax' });
+    res.json({ message: 'Logged out successfully' });
+  });
+});
+
+app.post('/auth/login', async (req, res) => {
+  const { email, password } = req.body ?? {};
+
+  if (
+    typeof email !== 'string' ||
+    typeof password !== 'string' ||
+    !email.trim() ||
+    !password
+  ) {
+    return res.status(400).json({ error: 'Email and password are required' });
   }
 
   try {
-    const query = 'INSERT INTO users (name, email) VALUES (?, ?)';
-    const [result] = await db.query(query, [name, email]);
-    
-    res.status(201).json({ 
-      message: 'User created successfully', 
-      userId: result.insertId 
+    const [users] = await db.query(
+      'SELECT id, name, email, password_hash, role, is_active FROM users WHERE email = ? LIMIT 1',
+      [email.trim().toLowerCase()]
+    );
+    const user = users[0];
+
+    if (!user || !user.is_active || !(await bcrypt.compare(password, user.password_hash))) {
+      return res.status(401).json({ error: 'Invalid email or password' });
+    }
+
+    const sessionUser = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role
+    };
+    await createUserSession(req, sessionUser);
+
+    res.json({
+      message: 'Login successful',
+      user: sessionUser
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ error: 'Database insertion failed' });
+    res.status(500).json({ error: 'Login could not be completed' });
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+sessionStore.ready
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error('Could not initialize the MySQL session store:', error);
+    process.exitCode = 1;
+  });
