@@ -182,3 +182,125 @@
     border-right-color: var(--border);
   }
 }
+
+.App {
+  min-height: 100vh;
+}
+
+.dashboard {
+  min-height: 100vh;
+  background: #fff;
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 280px;
+  min-height: 100vh;
+  background: #28649b;
+  color: #fff;
+  padding: 20px;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 0 28px;
+  color: inherit;
+  font-family: Georgia, 'Times New Roman', Times, serif;
+  font-size: 38px;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.sidebar-divider {
+  height: 1px;
+  background: rgb(255 255 255 / 75%);
+}
+
+.sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 72px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sidebar-link:hover,
+.sidebar-link.is-active {
+  background: rgb(255 255 255 / 14%);
+}
+
+.sidebar-link:focus-visible,
+.sidebar-brand:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.sidebar-icon {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--sans);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.dashboard > main {
+  min-height: 100vh;
+  margin-left: 280px;
+  padding: 32px 40px;
+  box-sizing: border-box;
+  color: #374151;
+  text-align: left;
+}
+
+.dashboard > main h1 {
+  color: #111827;
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    position: static;
+    width: 100%;
+    min-height: auto;
+  }
+
+  .sidebar-links {
+    gap: 4px;
+    margin-top: 24px;
+  }
+
+  .sidebar-link {
+    min-height: 46px;
+  }
+
+  .dashboard > main {
+    min-height: auto;
+    margin-left: 0;
+    padding: 20px;
+  }
+}

@@ -1,5 +1,6 @@
 type NavbarProps = {
   role: 'admin' | 'worker' | 'organizer'
+  activePage: string
   onLogout: () => void
   onNavigate: (page: string) => void
 }
@@ -11,25 +12,56 @@ const adminItems = [
   { page: 'users', label: 'Lietotāji' },
 ]
 
-function Navbar({ role, onLogout, onNavigate }: NavbarProps) {
+const organizerItems = [
+  { page: 'home', label: 'Sākums' },
+  { page: 'place-products', label: 'Izvietot preces' },
+  { page: 'create-report', label: 'Sagatavot atskaiti' },
+  { page: 'data-entry', label: 'Datu ievade' },
+]
+
+const workerItems = [
+  { page: 'home', label: 'Sākums' },
+  { page: 'place-products', label: 'Izvietot preces' },
+  { page: 'create-report', label: 'Sagatavot atskaiti' },
+]
+
+function Navbar({ role, activePage, onLogout, onNavigate }: NavbarProps) {
   const items = role === 'admin'
     ? adminItems
-    : [{ page: 'home', label: 'Sākums' }]
+    : role === 'organizer'
+    ? organizerItems
+    : role === 'worker'
+    ? workerItems
+    : []
 
   return (
     <aside className="sidebar">
-      <header className="sidebar-brand">STASHI</header>
-      <nav aria-label="Galvenā navigācija">
+      <a
+        className="sidebar-brand"
+        href="#home"
+        onClick={(event) => {
+          event.preventDefault()
+          onNavigate('home')
+        }}
+      >
+        <span>STASHI</span>
+      </a>
+      <div className="sidebar-divider" />
+      <nav className="sidebar-links" aria-label="Galvenā navigācija">
         {items.map((item) => (
           <button
+            className={`sidebar-link${activePage === item.page ? ' is-active' : ''}`}
             key={item.page}
             type="button"
+            aria-current={activePage === item.page ? 'page' : undefined}
             onClick={() => onNavigate(item.page)}
           >
             {item.label}
           </button>
         ))}
-        <button type="button" onClick={onLogout}>Iziet</button>
+        <button className="sidebar-link" type="button" onClick={onLogout}>
+          Iziet
+        </button>
       </nav>
     </aside>
   )
