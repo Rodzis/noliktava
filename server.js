@@ -5,6 +5,7 @@ const cors = require('cors');
 const session = require('express-session');
 const db = require('./db');
 const bcrypt = require('bcryptjs');
+const crypto = require('node:crypto');
 const MySQLSessionStore = require('./session-store');
 
 const app = express();
@@ -59,6 +60,18 @@ function createUserSession(req, user) {
       });
     });
   });
+}
+
+function requireAdmin(req, res, next) {
+  if (!req.session.user) {
+    return res.status(401).json({ error: 'Please log in' })
+  }
+
+  if (req.session.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Admin access required' })
+  }
+
+  next()
 }
 
 app.get('/auth/me', (req, res) => {
@@ -132,3 +145,84 @@ sessionStore.ready
     console.error('Could not initialize the MySQL session store:', error);
     process.exitCode = 1;
   });
+
+
+app.post('/admin/products', requireAdmin, async (req, res) => {
+  const { code, name, description, price = 0 } = req.body ?? {};
+
+  if (
+    typeof code !== 'string' ||
+    !code.trim() ||
+    code.trim().length > 50 ||
+    typeof name !== 'string' ||
+    !name.trim() ||
+    name.trim().length > 150 ||
+    (description !== undefined && typeof description !== 'string') ||
+    typeof price !== 'number' ||
+    !Number.isFinite(price) ||
+    price < 0
+  ) {
+    return res.status(400).json({ error: 'Invalid product data' });
+  }
+
+  try {
+    const [result] = await db.query(
+      'INSERT INTO products (code, name, description, price) VALUES (?, ?, ?, ?)',
+      [code.trim(), name.trim(), description?.trim() || null, price]
+    );
+    res.status(201).json({ message: 'Product created successfully', productId: result.insertId });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({error:'A product with this code already exists'})
+    }
+    console.error(error);
+    res.status(500).json({ error: 'Product creation failed' });
+  }
+});
+
+app.post('/admin/users', requireAdmin, async (req, res) => {
+  const { name, email, role } = req.body ?? {};
+  const validRoles = ['admin', 'worker', 'sorter'];
+
+  if (
+    typeof name !== 'string' ||
+    !name.trim() ||
+    name.trim().length > 100 ||
+    typeof email !== 'string' ||
+    email.trim().length > 150 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+    typeof role !== 'string' ||
+    !validRoles.includes(role)
+  ) {
+    return res.status(400).json({ error: 'Invalid user data' });
+  }
+
+  const temporaryPassword = crypto.randomBytes(18).toString('base64url');
+
+  try {
+    const passwordHash = await bcrypt.hash(temporaryPassword, 12);
+    const normalizedEmail = email.trim().toLowerCase();
+    const [result] = await db.query(
+      'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
+      [name.trim(), normalizedEmail, passwordHash, role]
+    );
+
+    res.status(201).json({
+      message: 'User created. Copy the temporary password now; it will not be shown again.',
+      temporaryPassword,
+      user: {
+        id: result.insertId,
+        name: name.trim(),
+        email: normalizedEmail,
+        role
+      }
+    });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'A user with this email already exists' });
+    }
+
+    console.error(error);
+    res.status(500).json({ error: 'User creation failed' });
+  }
+});

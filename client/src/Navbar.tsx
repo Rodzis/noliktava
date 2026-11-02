@@ -1,5 +1,5 @@
 type NavbarProps = {
-  role: 'admin' | 'worker' | 'organizer'
+  role: 'admin' | 'worker' | 'sorter'
   activePage: string
   onLogout: () => void
   onNavigate: (page: string) => void
@@ -12,7 +12,7 @@ const adminItems = [
   { page: 'users', label: 'Lietotāji' },
 ]
 
-const organizerItems = [
+const sorterItems = [
   { page: 'home', label: 'Sākums' },
   { page: 'place-products', label: 'Izvietot preces' },
   { page: 'create-report', label: 'Sagatavot atskaiti' },
@@ -28,8 +28,8 @@ const workerItems = [
 function Navbar({ role, activePage, onLogout, onNavigate }: NavbarProps) {
   const items = role === 'admin'
     ? adminItems
-    : role === 'organizer'
-    ? organizerItems
+    : role === 'sorter'
+    ? sorterItems
     : role === 'worker'
     ? workerItems
     : []

@@ -4,7 +4,7 @@ export type User = {
   id: number
   name: string
   email: string
-  role: 'admin' | 'worker' | 'organizer'
+  role: 'admin' | 'worker' | 'sorter'
 }
 
 type LoginProps = {

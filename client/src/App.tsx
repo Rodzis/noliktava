@@ -2,6 +2,8 @@ import { useState } from 'react'
 import './App.css'
 import Login, { type User } from './Login'
 import Navbar from './Navbar'
+import AddProduct from './pages/AddProduct'
+import AddUser from './pages/AddUser'
 
 type Page = 'login' | 'home' | 'add-product' | 'add-user' | 'users'
 
@@ -44,7 +46,7 @@ function App() {
       ) : (
         <div className="dashboard">
           <Navbar
-            role={user?.role ?? 'organizer'}
+            role={user?.role ?? 'sorter'}
             activePage={page}
             onLogout={handleLogout}
             onNavigate={(nextPage) => {
@@ -65,7 +67,11 @@ function App() {
               {page === 'add-user' && 'Pievienot lietotāju'}
               {page === 'users' && 'Lietotāji'}
             </h1>
-            {page !== 'home' && <p>Šī sadaļa vēl nav izveidota.</p>}
+            {page === 'add-product' && <AddProduct />}
+            {page === 'add-user' && <AddUser />}
+            {page === 'users' && (
+              <p>Šī sadaļa vēl nav izveidota.</p>
+            )}
             {message && <p role="alert">{message}</p>}
           </main>
         </div>
