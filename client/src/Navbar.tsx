@@ -22,7 +22,9 @@ const sorterItems = [
 
 const workerItems = [
   { page: 'home', label: 'Sākums' },
-  { page: 'place-products', label: 'Izvietot preces' },
+  { page: 'add-product', label: 'Pievienot produktu' },
+  { page: 'products', label: 'Pārvaldīt preces' },
+  { page: 'place-order', label: 'Pasūtījumi' },
   { page: 'create-report', label: 'Sagatavot atskaiti' },
 ]
 

@@ -1,5 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 
+type ProductProps ={
+    canDelete: boolean
+}
+
 type Product = {
     id: number
     code: string
@@ -22,7 +26,7 @@ const emptyProductForm: ProductForm = {
     price: ""
 }
 
-function Products() {
+function Products({canDelete}: ProductProps) {
     const [products, setProducts] = useState<Product[]>([])
     const [editingProduct, setEditingProduct] = useState<Product | null>(null)
     const [form, setForm] = useState<ProductForm>(emptyProductForm)
@@ -180,13 +184,15 @@ function Products() {
                   >
                     Rediģēt
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => void deleteProduct(product)}
-                    disabled={isDeleting !== null || isSaving}
-                  >
-                    {isDeleting === product.id ? 'Dzēš...' : 'Dzēst'}
-                  </button>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      onClick={() => void deleteProduct(product)}
+                      disabled={isDeleting !== null || isSaving}
+                    >
+                      {isDeleting === product.id ? 'Dzēš...' : 'Dzēst'}
+                    </button>
+                  )}
                 </td>
               </tr>
             ))}

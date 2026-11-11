@@ -62,6 +62,323 @@ function createUserSession(req, user) {
   });
 }
 
+function requireWarehouseStaff(req, res, next) {
+  if (!req.session.user) {
+    return res.status(401).json({ error: 'Please log in' });
+  }
+
+  if (!['admin', 'worker'].includes(req.session.user.role)) {
+    return res.status(403).json({ error: 'Warehouse staff access required' });
+  }
+
+  next();
+}
+
+app.get('/worker/order-options', requireWarehouseStaff, async (req, res) => {
+  try {
+    const [products] = await db.query(
+      'SELECT id, code, name, price FROM products WHERE is_active = 1 ORDER BY name'
+    );
+    const [locations] = await db.query(
+      'SELECT id, code, description FROM locations ORDER BY code'
+    );
+
+    res.json({ products, locations });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Order options could not be loaded' });
+  }
+});
+
+app.get('/worker/orders', requireWarehouseStaff, async (req, res) => {
+  try {
+    const [orders] = await db.query(
+      `SELECT o.id, o.order_type AS orderType, o.status,
+              o.partner_name AS partnerName, o.notes,
+              o.created_at AS createdAt, u.name AS createdBy
+       FROM orders o
+       LEFT JOIN users u ON u.id = o.user_id
+       ORDER BY o.created_at DESC, o.id DESC`
+    );
+
+    if (orders.length === 0) {
+      return res.json({ orders: [] });
+    }
+
+    const orderIds = orders.map((order) => order.id);
+    const placeholders = orderIds.map(() => '?').join(',');
+    const [items] = await db.query(
+      `SELECT oi.order_id AS orderId, oi.quantity,
+              oi.unit_price AS unitPrice,
+              p.code AS productCode, p.name AS productName,
+              l.code AS locationCode
+       FROM order_items oi
+       JOIN products p ON p.id = oi.product_id
+       JOIN locations l ON l.id = oi.location_id
+       WHERE oi.order_id IN (${placeholders})
+       ORDER BY oi.id`,
+      orderIds
+    );
+
+    const itemsByOrder = new Map();
+    for (const item of items) {
+      if (!itemsByOrder.has(item.orderId)) {
+        itemsByOrder.set(item.orderId, []);
+      }
+      itemsByOrder.get(item.orderId).push(item);
+    }
+
+    res.json({
+      orders: orders.map((order) => ({
+        ...order,
+        items: itemsByOrder.get(order.id) ?? [],
+      })),
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Order list could not be loaded' });
+  }
+});
+
+app.post('/worker/orders', requireWarehouseStaff, async (req, res) => {
+  const { orderType, partnerName, notes, items } = req.body ?? {};
+  const validOrderTypes = ['incoming', 'outgoing'];
+
+  if (
+    !validOrderTypes.includes(orderType) ||
+    typeof partnerName !== 'string' ||
+    !partnerName.trim() ||
+    partnerName.trim().length > 150 ||
+    (notes !== undefined && notes !== null && typeof notes !== 'string') ||
+    !Array.isArray(items) ||
+    items.length === 0 ||
+    items.length > 100 ||
+    items.some((item) =>
+      !Number.isInteger(item.productId) ||
+      item.productId < 1 ||
+      !Number.isInteger(item.locationId) ||
+      item.locationId < 1 ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1
+    )
+  ) {
+    return res.status(400).json({ error: 'Invalid order data' });
+  }
+
+  const productIds = items.map((item) => item.productId);
+  if (new Set(productIds).size !== productIds.length) {
+    return res.status(400).json({
+      error: 'Each product can only appear once in an order',
+    });
+  }
+
+  let connection;
+  let transactionStarted = false;
+
+  try {
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+    transactionStarted = true;
+
+    const productPlaceholders = productIds.map(() => '?').join(',');
+    const [products] = await connection.query(
+      `SELECT id, price FROM products WHERE is_active = 1 AND id IN (${productPlaceholders})`,
+      productIds
+    );
+
+    if (products.length !== productIds.length) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(400).json({
+        error: 'One or more products do not exist or are inactive',
+      });
+    }
+
+    const locationIds = [...new Set(items.map((item) => item.locationId))];
+    const locationPlaceholders = locationIds.map(() => '?').join(',');
+    const [locations] = await connection.query(
+      `SELECT id FROM locations WHERE id IN (${locationPlaceholders})`,
+      locationIds
+    );
+
+    if (locations.length !== locationIds.length) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(400).json({ error: 'One or more locations do not exist' });
+    }
+
+    const [orderResult] = await connection.query(
+      `INSERT INTO orders (user_id, order_type, status, partner_name, notes)
+       VALUES (?, ?, 'new', ?, ?)`,
+      [
+        req.session.user.id,
+        orderType,
+        partnerName.trim(),
+        typeof notes === 'string' ? notes.trim() || null : null,
+      ]
+    );
+
+    const productById = new Map(
+      products.map((product) => [product.id, product])
+    );
+
+    for (const item of items) {
+      const product = productById.get(item.productId);
+      await connection.query(
+        `INSERT INTO order_items
+          (order_id, product_id, location_id, quantity, unit_price)
+         VALUES (?, ?, ?, ?, ?)`,
+        [
+          orderResult.insertId,
+          item.productId,
+          item.locationId,
+          item.quantity,
+          product.price,
+        ]
+      );
+    }
+
+    await connection.commit();
+    transactionStarted = false;
+
+    res.status(201).json({
+      message: 'Order created successfully',
+      orderId: orderResult.insertId,
+    });
+  } catch (error) {
+    if (connection && transactionStarted) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error('Order transaction rollback failed:', rollbackError);
+      }
+    }
+
+    console.error(error);
+    res.status(500).json({ error: 'Order creation failed' });
+  } finally {
+    if (connection) {
+      connection.release();
+    }
+  }
+});
+
+app.put('/worker/orders/:id/status', requireWarehouseStaff, async (req, res) => {
+  const id = Number(req.params.id);
+  const { status } = req.body ?? {};
+  const validStatuses = ['processing', 'completed', 'cancelled'];
+
+  if (!Number.isInteger(id) || id < 1 || !validStatuses.includes(status)) {
+    return res.status(400).json({ error: 'Invalid order ID or status' });
+  }
+
+  let connection;
+  let transactionStarted = false;
+
+  try {
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+    transactionStarted = true;
+
+    const [orders] = await connection.query(
+      'SELECT id, order_type, status FROM orders WHERE id = ? FOR UPDATE',
+      [id]
+    );
+
+    if (orders.length === 0) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(404).json({ error: 'Order not found' });
+    }
+
+    const order = orders[0];
+    const allowedTransitions = {
+      new: ['processing', 'cancelled'],
+      processing: ['completed', 'cancelled'],
+      completed: [],
+      cancelled: [],
+    };
+
+    if (!allowedTransitions[order.status].includes(status)) {
+      await connection.rollback();
+      transactionStarted = false;
+      return res.status(409).json({
+        error: `Cannot change order status from ${order.status} to ${status}`,
+      });
+    }
+
+    if (status === 'completed') {
+      const [items] = await connection.query(
+        'SELECT product_id, location_id, quantity FROM order_items WHERE order_id = ?',
+        [id]
+      );
+
+      if (items.length === 0) {
+        await connection.rollback();
+        transactionStarted = false;
+        return res.status(409).json({ error: 'Order has no items' });
+      }
+
+      for (const item of items) {
+        if (order.order_type === 'incoming') {
+          await connection.query(
+            `INSERT INTO stock (product_id, location_id, item_condition, quantity)
+             VALUES (?, ?, 'good', ?)
+             ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)`,
+            [item.product_id, item.location_id, item.quantity]
+          );
+        } else {
+          const [result] = await connection.query(
+            `UPDATE stock
+             SET quantity = quantity - ?
+             WHERE product_id = ? AND location_id = ?
+               AND item_condition = 'good' AND quantity >= ?`,
+            [
+              item.quantity,
+              item.product_id,
+              item.location_id,
+              item.quantity,
+            ]
+          );
+
+          if (result.affectedRows === 0) {
+            await connection.rollback();
+            transactionStarted = false;
+            return res.status(409).json({
+              error: 'Insufficient stock to complete this outgoing order',
+            });
+          }
+        }
+      }
+    }
+
+    await connection.query(
+      'UPDATE orders SET status = ? WHERE id = ?',
+      [status, id]
+    );
+
+    await connection.commit();
+    transactionStarted = false;
+
+    res.json({ message: 'Order status updated successfully', status });
+  } catch (error) {
+    if (connection && transactionStarted) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error('Order transaction rollback failed:', rollbackError);
+      }
+    }
+
+    console.error(error);
+    res.status(500).json({ error: 'Order status update failed' });
+  } finally {
+    if (connection) {
+      connection.release();
+    }
+  }
+});
+
 function requireAdmin(req, res, next) {
   if (!req.session.user) {
     return res.status(401).json({ error: 'Please log in' })
@@ -70,7 +387,6 @@ function requireAdmin(req, res, next) {
   if (req.session.user.role !== 'admin') {
     return res.status(403).json({ error: 'Admin access required' })
   }
-
   next()
 }
 
@@ -147,7 +463,7 @@ sessionStore.ready
   });
 
 
-app.get('/admin/products', requireAdmin, async (req, res) => {
+app.get('/admin/products', requireWarehouseStaff, async (req, res) => {
   try {
     const [products] = await db.query(
       'SELECT id, code, name, description, price FROM products ORDER BY name'
@@ -159,7 +475,7 @@ app.get('/admin/products', requireAdmin, async (req, res) => {
   }
 });
 
-app.put('/admin/products/:id', requireAdmin, async (req, res) => {
+app.put('/admin/products/:id', requireWarehouseStaff, async (req, res) => {
   const id = Number(req.params.id);
   const { code, name, description, price } = req.body ?? {};
 
@@ -239,7 +555,7 @@ app.delete('/admin/products/:id', requireAdmin, async (req, res) => {
 });
 
 
-app.post('/admin/products', requireAdmin, async (req, res) => {
+app.post('/admin/products', requireWarehouseStaff, async (req, res) => {
   const { code, name, description, price = 0 } = req.body ?? {};
 
   if (

@@ -6,6 +6,7 @@ import Users from './pages/Users'
 import AddProduct from './pages/AddProduct'
 import AddUser from './pages/AddUser'
 import Products from './pages/Products'
+import PlaceOrder from './pages/PlaceOrder'
 
 type Page = 'login' | 'home' | 'add-product' | 'add-user' | 'users' | 'place-order' | 'create-report' | 'products'
 
@@ -57,7 +58,8 @@ function App() {
                 nextPage === 'add-product' ||
                 nextPage === 'products' ||
                 nextPage === 'add-user' ||
-                nextPage === 'users'
+                nextPage === 'users' ||
+                nextPage === 'place-order'
               ) {
                 setPage(nextPage)
               }
@@ -70,11 +72,13 @@ function App() {
               {page === 'products' && 'Produkti'}
               {page === 'add-user' && 'Pievienot lietotāju'}
               {page === 'users' && 'Lietotāji'}
+              {page === 'place-order' && 'Pasūtījumi'}
             </h1>
             {page === 'add-product' && <AddProduct />}
-            {page === 'products' && <Products />}
+            {page === 'products' && <Products canDelete={user?.role === 'admin'} />}
             {page === 'add-user' && <AddUser />}
             {page === 'users' && <Users />}
+            {page === 'place-order' && <PlaceOrder />}
             {message && <p role="alert">{message}</p>}
           </main>
         </div>
