@@ -2,10 +2,12 @@ import { useState } from 'react'
 import './App.css'
 import Login, { type User } from './Login'
 import Navbar from './Navbar'
+import Users from './pages/Users'
 import AddProduct from './pages/AddProduct'
 import AddUser from './pages/AddUser'
+import Products from './pages/Products'
 
-type Page = 'login' | 'home' | 'add-product' | 'add-user' | 'users'
+type Page = 'login' | 'home' | 'add-product' | 'add-user' | 'users' | 'place-order' | 'create-report' | 'products'
 
 function App() {
   const [page, setPage] = useState<Page>('login')
@@ -53,6 +55,7 @@ function App() {
               if (
                 nextPage === 'home' ||
                 nextPage === 'add-product' ||
+                nextPage === 'products' ||
                 nextPage === 'add-user' ||
                 nextPage === 'users'
               ) {
@@ -64,14 +67,14 @@ function App() {
             <h1>
               {page === 'home' && `Laipni lūgts, ${user?.name ?? ''}!`}
               {page === 'add-product' && 'Pievienot produktu'}
+              {page === 'products' && 'Produkti'}
               {page === 'add-user' && 'Pievienot lietotāju'}
               {page === 'users' && 'Lietotāji'}
             </h1>
             {page === 'add-product' && <AddProduct />}
+            {page === 'products' && <Products />}
             {page === 'add-user' && <AddUser />}
-            {page === 'users' && (
-              <p>Šī sadaļa vēl nav izveidota.</p>
-            )}
+            {page === 'users' && <Users />}
             {message && <p role="alert">{message}</p>}
           </main>
         </div>

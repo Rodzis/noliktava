@@ -147,6 +147,98 @@ sessionStore.ready
   });
 
 
+app.get('/admin/products', requireAdmin, async (req, res) => {
+  try {
+    const [products] = await db.query(
+      'SELECT id, code, name, description, price FROM products ORDER BY name'
+    );
+    res.json({ products });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Product list could not be loaded' });
+  }
+});
+
+app.put('/admin/products/:id', requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  const { code, name, description, price } = req.body ?? {};
+
+  if (
+    !Number.isInteger(id) ||
+    id < 1 ||
+    typeof code !== 'string' ||
+    !code.trim() ||
+    code.trim().length > 50 ||
+    typeof name !== 'string' ||
+    !name.trim() ||
+    name.trim().length > 150 ||
+    typeof description !== 'string' ||
+    typeof price !== 'number' ||
+    !Number.isFinite(price) ||
+    price < 0
+  ) {
+    return res.status(400).json({ error: 'Invalid product data' });
+  }
+
+  try {
+    const [existingProducts] = await db.query(
+      'SELECT id FROM products WHERE id = ?',
+      [id]
+    );
+
+    if (existingProducts.length === 0) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    await db.query(
+      'UPDATE products SET code = ?, name = ?, description = ?, price = ? WHERE id = ?',
+      [code.trim(), name.trim(), description.trim() || null, price, id]
+    );
+
+    res.json({ message: 'Product updated successfully' });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({
+        error: 'A product with this code already exists',
+      });
+    }
+
+    console.error(error);
+    res.status(500).json({ error: 'Product update failed' });
+  }
+});
+
+app.delete('/admin/products/:id', requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'Invalid product ID' });
+  }
+
+  try {
+    const [result] = await db.query(
+      'DELETE FROM products WHERE id = ?',
+      [id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    res.json({ message: 'Product deleted successfully' });
+  } catch (error) {
+    if (error.code === 'ER_ROW_IS_REFERENCED_2') {
+      return res.status(409).json({
+        error: 'Cannot delete this product because related records exist',
+      });
+    }
+
+    console.error(error);
+    res.status(500).json({ error: 'Product deletion failed' });
+  }
+});
+
+
 app.post('/admin/products', requireAdmin, async (req, res) => {
   const { code, name, description, price = 0 } = req.body ?? {};
 
@@ -224,5 +316,90 @@ app.post('/admin/users', requireAdmin, async (req, res) => {
 
     console.error(error);
     res.status(500).json({ error: 'User creation failed' });
+  }
+});
+
+app.get('/admin/users', requireAdmin, async (req, res) => {
+  try {
+    const [users] = await db.query(
+      'SELECT id, name, email, role, is_active FROM users ORDER BY name'
+    );
+    res.json({ users });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'User list could not be loaded' });
+  }
+});
+
+app.put('/admin/users/:id', requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+  const { name, email, role } = req.body ?? {};
+  const validRoles = ['admin', 'worker', 'sorter'];
+
+  if (
+    !Number.isInteger(id) ||
+    id < 1 ||
+    typeof name !== 'string' ||
+    !name.trim() ||
+    name.trim().length > 100 ||
+    typeof email !== 'string' ||
+    email.trim().length > 150 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+    typeof role !== 'string' ||
+    !validRoles.includes(role)
+  ) {
+    return res.status(400).json({ error: 'Invalid user data' });
+  }
+
+  const normalizedEmail = email.trim().toLowerCase();
+
+  try {
+    const [result] = await db.query(
+      'UPDATE users SET name = ?, email = ?, role = ? WHERE id = ?',
+      [name.trim(), normalizedEmail, role, id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    res.json({ message: 'User updated successfully' });
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(409).json({ error: 'A user with this email already exists' });
+    }
+
+    console.error(error);
+    res.status(500).json({ error: 'User update failed' });
+  }
+});
+
+app.delete('/admin/users/:id', requireAdmin, async (req, res) => {
+  const id = Number(req.params.id);
+
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({ error: 'Invalid user ID' });
+  }
+
+  try {
+    const [result] = await db.query(
+      'DELETE FROM users WHERE id = ?',
+      [id]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    res.json({ message: 'User deleted successfully' });
+  } catch (error) {
+    if (error.code === 'ER_ROW_IS_REFERENCED_2') {
+      return res.status(409).json({
+        error: 'Cannot delete this user because related records exist',
+      });
+    }
+
+    console.error(error);
+    res.status(500).json({ error: 'User deletion failed' });
   }
 });

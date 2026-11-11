@@ -8,6 +8,7 @@ type NavbarProps = {
 const adminItems = [
   { page: 'home', label: 'Sākums' },
   { page: 'add-product', label: 'Pievienot produktu' },
+  { page: 'products', label: 'Pārvaldīt produktus' },
   { page: 'add-user', label: 'Pievienot lietotāju' },
   { page: 'users', label: 'Lietotāji' },
 ]
