@@ -90,6 +90,102 @@ app.get('/worker/order-options', requireWarehouseStaff, async (req, res) => {
   }
 });
 
+app.get('/worker/reports', requireWarehouseStaff, async (req, res) => {
+  const { from, to } = req.query;
+
+  function isValidDate(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      return false;
+    }
+
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return !Number.isNaN(date.getTime()) &&
+      date.toISOString().slice(0, 10) === value;
+  }
+
+  if (
+    (from !== undefined && !isValidDate(from)) ||
+    (to !== undefined && !isValidDate(to)) ||
+    (from && to && from > to)
+  ) {
+    return res.status(400).json({ error: 'Invalid report date range' });
+  }
+
+  try {
+    const [stock] = await db.query(
+      `SELECT p.code AS productCode, p.name AS productName,
+              l.code AS locationCode, s.item_condition AS itemCondition,
+              s.quantity, s.updated_at AS updatedAt
+       FROM stock s
+       JOIN products p ON p.id = s.product_id
+       JOIN locations l ON l.id = s.location_id
+       ORDER BY p.name, l.code, s.item_condition`
+    );
+
+    const conditions = [];
+    const params = [];
+
+    if (from) {
+      conditions.push('o.created_at >= ?');
+      params.push(`${from} 00:00:00`);
+    }
+
+    if (to) {
+      conditions.push('o.created_at < DATE_ADD(?, INTERVAL 1 DAY)');
+      params.push(`${to} 00:00:00`);
+    }
+
+    const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+    const [orders] = await db.query(
+      `SELECT o.id, o.order_type AS orderType, o.status,
+              o.partner_name AS partnerName, o.notes,
+              o.created_at AS createdAt, u.name AS createdBy
+       FROM orders o
+       LEFT JOIN users u ON u.id = o.user_id
+       ${where}
+       ORDER BY o.created_at DESC, o.id DESC`,
+      params
+    );
+
+    let items = [];
+    if (orders.length > 0) {
+      const orderIds = orders.map((order) => order.id);
+      const placeholders = orderIds.map(() => '?').join(',');
+      [items] = await db.query(
+        `SELECT oi.order_id AS orderId, oi.quantity,
+                oi.unit_price AS unitPrice,
+                p.code AS productCode, p.name AS productName,
+                l.code AS locationCode
+         FROM order_items oi
+         JOIN products p ON p.id = oi.product_id
+         JOIN locations l ON l.id = oi.location_id
+         WHERE oi.order_id IN (${placeholders})
+         ORDER BY oi.id`,
+        orderIds
+      );
+    }
+
+    const itemsByOrder = new Map();
+    for (const item of items) {
+      if (!itemsByOrder.has(item.orderId)) {
+        itemsByOrder.set(item.orderId, []);
+      }
+      itemsByOrder.get(item.orderId).push(item);
+    }
+
+    res.json({
+      stock,
+      orders: orders.map((order) => ({
+        ...order,
+        items: itemsByOrder.get(order.id) ?? [],
+      })),
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: 'Warehouse report could not be loaded' });
+  }
+});
+
 app.get('/worker/orders', requireWarehouseStaff, async (req, res) => {
   try {
     const [orders] = await db.query(

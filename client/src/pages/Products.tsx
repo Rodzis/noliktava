@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 
 type ProductProps ={
     canDelete: boolean
+    reloadKey?: number
+    onProductUpdated?: () => void
 }
 
 type Product = {
@@ -26,7 +28,11 @@ const emptyProductForm: ProductForm = {
     price: ""
 }
 
-function Products({canDelete}: ProductProps) {
+function Products({
+    canDelete,
+    reloadKey = 0,
+    onProductUpdated,
+}: ProductProps) {
     const [products, setProducts] = useState<Product[]>([])
     const [editingProduct, setEditingProduct] = useState<Product | null>(null)
     const [form, setForm] = useState<ProductForm>(emptyProductForm)
@@ -57,7 +63,7 @@ function Products({canDelete}: ProductProps) {
             }
         }
         void loadProducts()
-    }, [])
+    }, [reloadKey])
 
     function startEditing(product: Product) {
         setEditingProduct(product)
@@ -111,6 +117,7 @@ function Products({canDelete}: ProductProps) {
 
             setEditingProduct(null)
             setForm(emptyProductForm)
+            onProductUpdated?.()
         } catch {
             setMessage('Neizdevās saglabāt produktu ar serveri')
         } finally {

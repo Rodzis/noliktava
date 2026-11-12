@@ -175,32 +175,6 @@
   user-select: all;
 }
 
-@media (max-width: 700px) {
-  .sidebar {
-    position: static;
-    width: 100%;
-    min-height: auto;
-  }
-
-  .sidebar-links {
-    gap: 4px;
-    margin-top: 24px;
-  }
-
-  .sidebar-link {
-    min-height: 46px;
-  }
-
-  .dashboard > main {
-    min-height: auto;
-    margin-left: 0;
-    padding: 20px;
-  }
-
-  .product-form {
-    padding: 16px;
-  }
-}
 table {
   width: 100%;
   border-collapse: collapse;
@@ -258,4 +232,17 @@ td button:hover {
 td button:disabled {
   cursor: wait;
   opacity: 0.6;
+}
+
+
+@media print {
+  .sidebar,
+  .report-controls {
+    display: none !important;
+  }
+
+  .dashboard > main {
+    margin-left: 0;
+    padding: 0;
+  }
 }

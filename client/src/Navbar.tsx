@@ -11,6 +11,7 @@ const adminItems = [
   { page: 'products', label: 'Pārvaldīt produktus' },
   { page: 'add-user', label: 'Pievienot lietotāju' },
   { page: 'users', label: 'Lietotāji' },
+  { page: 'create-report', label: 'Pārskati' },
 ]
 
 const sorterItems = [
@@ -22,9 +23,7 @@ const sorterItems = [
 
 const workerItems = [
   { page: 'home', label: 'Sākums' },
-  { page: 'add-product', label: 'Pievienot produktu' },
-  { page: 'products', label: 'Pārvaldīt preces' },
-  { page: 'place-order', label: 'Pasūtījumi' },
+  { page: 'place-order', label: 'Veikt pasūtījumu' },
   { page: 'create-report', label: 'Sagatavot atskaiti' },
 ]
 

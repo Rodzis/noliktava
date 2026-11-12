@@ -1,6 +1,10 @@
 import { useState, type FormEvent } from 'react'
 
-function AddProduct() {
+type AddProductProps = {
+  onProductAdded?: () => void
+}
+
+function AddProduct({ onProductAdded }: AddProductProps) {
   const [message, setMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -33,6 +37,7 @@ function AddProduct() {
 
       form.reset()
       setMessage(result.message ?? 'Produkts pievienots.')
+      onProductAdded?.()
     } catch {
       setMessage('Neizdevās savienoties ar serveri.')
     } finally {
