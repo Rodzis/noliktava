@@ -8,6 +8,12 @@ type User = {
   is_active: boolean
 }
 
+const roleLabels: Record<User['role'], string> = {
+  admin: 'Administrators',
+  worker: 'Darbinieks',
+  sorter: 'Plauktu kārtotājs',
+}
+
 function Users() {
   const [users, setUsers] = useState<User[]>([])
   const [message, setMessage] = useState('Ielādē lietotājus...')
@@ -154,7 +160,7 @@ function Users() {
             <tr key={user.id}>
               <td>{user.name}</td>
               <td>{user.email}</td>
-              <td>{user.role}</td>
+              <td>{roleLabels[user.role]}</td>
               <td>{user.is_active ? 'Aktīvs' : 'Neaktīvs'}</td>
               <td>
                 <button type="button" onClick={() => startEditing(user)}>
@@ -207,7 +213,7 @@ function Users() {
                     >
                       <option value="admin">Administrators</option>
                       <option value="worker">Darbinieks</option>
-                      <option value="sorter">Šķirotājs</option>
+                      <option value="sorter">Plauktu kārtotājs</option>
                     </select>
                   </label>
 

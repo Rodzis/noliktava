@@ -8,8 +8,20 @@ import AddUser from './pages/AddUser'
 import Products from './pages/Products'
 import PlaceOrder from './pages/PlaceOrder'
 import MakeReport from './pages/MakeReport'
+import PlaceProducts from './pages/PlaceProducts'
+import DataEntry from './pages/DataEntry'
 
-type Page = 'login' | 'home' | 'add-product' | 'add-user' | 'users' | 'place-order' | 'create-report' | 'products'
+type Page =
+  | 'login'
+  | 'home'
+  | 'add-product'
+  | 'add-user'
+  | 'users'
+  | 'place-order'
+  | 'create-report'
+  | 'products'
+  | 'place-products'
+  | 'data-entry'
 
 function App() {
   const [page, setPage] = useState<Page>('login')
@@ -27,14 +39,14 @@ function App() {
       const result: { error?: string } = await response.json()
 
       if (!response.ok) {
-        setMessage(result.error ?? 'Could not log out.')
+        setMessage(result.error ?? 'Neizdevās izrakstīties no sistēmas.')
         return
       }
 
       setUser(null)
       setPage('login')
     } catch {
-      setMessage('Could not connect to the server.')
+      setMessage('Neizdevās savienoties ar serveri.')
     }
   }
 
@@ -61,7 +73,9 @@ function App() {
                 nextPage === 'add-user' ||
                 nextPage === 'users' ||
                 nextPage === 'place-order'||
-                nextPage === 'create-report' 
+                nextPage === 'create-report' ||
+                nextPage === 'place-products' ||
+                nextPage === 'data-entry'
               ) {
                 setPage(nextPage)
               }
@@ -75,6 +89,8 @@ function App() {
               {page === 'add-user' && 'Pievienot lietotāju'}
               {page === 'users' && 'Lietotāji'}
               {page === 'place-order' && 'Pasūtījumi'}
+              {page === 'place-products' && 'Izvietot preces'}
+              {page === 'data-entry' && 'Datu ievade'}
               {page === 'create-report' && 'Pārskati'}
             </h1>
             {page === 'add-product' && <AddProduct />}
@@ -82,7 +98,9 @@ function App() {
             {page === 'add-user' && <AddUser />}
             {page === 'users' && <Users />}
             {page === 'place-order' && <PlaceOrder />}
-            {page === 'create-report' && <MakeReport />}
+            {page === 'place-products' && <PlaceProducts />}
+            {page === 'data-entry' && <DataEntry />}
+            {page === 'create-report' && <MakeReport role={user?.role ?? 'worker'} />}
             {message && <p role="alert">{message}</p>}
           </main>
         </div>

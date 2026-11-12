@@ -72,7 +72,7 @@ function AddUser() {
           <select name="role" defaultValue="worker">
             <option value="admin">Administrators</option>
             <option value="worker">Darbinieks</option>
-            <option value="sorter">Šķirotājs</option>
+            <option value="sorter">Plauktu kārtotājs</option>
           </select>
         </label>
         <button type="submit" disabled={isSubmitting}>

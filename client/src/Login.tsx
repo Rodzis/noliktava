@@ -34,30 +34,30 @@ function Login({ onLoginSuccess }: LoginProps) {
       const result: { error?: string; user?: User } = await response.json()
 
       if (!response.ok || !result.user) {
-        setMessage(result.error ?? 'Login failed.')
+        setMessage(result.error ?? 'Neizdevās pieteikties.')
         return
       }
 
       form.reset()
       onLoginSuccess(result.user)
     } catch {
-      setMessage('Could not connect to the server.')
+      setMessage('Neizdevās savienoties ar serveri.')
     }
   }
 
   return (
     <main>
-      <h1>Log in</h1>
+      <h1>Pieteikšanās</h1>
       <form onSubmit={handleSubmit}>
         <label>
-          Email
+          E-pasts
           <input type="email" name="email" autoComplete="email" required />
         </label>
         <label>
-          Password
+          Parole
           <input type="password" name="password" autoComplete="current-password" required />
         </label>
-        <button type="submit">Log in</button>
+        <button type="submit">Pieteikties</button>
       </form>
       {message && <p role="status">{message}</p>}
     </main>
