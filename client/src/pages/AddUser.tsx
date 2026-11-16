@@ -5,7 +5,7 @@ type UserRole = 'admin' | 'worker' | 'sorter'
 type CreateUserResponse = {
   error?: string
   message?: string
-  temporaryPassword?: string
+  GenPassword?: string
 }
 
 function AddUser() {
@@ -41,7 +41,7 @@ function AddUser() {
       }
 
       form.reset()
-      setTemporaryPassword(result.temporaryPassword ?? '')
+      setTemporaryPassword(result.GenPassword ?? '')
       setMessage(result.message ?? 'Lietotājs izveidots.')
     } catch {
       setMessage('Neizdevās savienoties ar serveri.')

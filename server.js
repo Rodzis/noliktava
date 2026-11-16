@@ -77,14 +77,8 @@ function requireRoles(roles, errorMessage) {
 }
 
 const requireAdmin = requireRoles(['admin'], 'Nepieciešamas administratora tiesības.');
-const requireWarehouseStaff = requireRoles(
-  ['admin', 'worker'],
-  'Nepieciešamas noliktavas darbinieka tiesības.'
-);
-const requireSorter = requireRoles(
-  ['admin', 'sorter'],
-  'Nepieciešamas plauktu kārtotāja tiesības.'
-);
+const requireWarehouseStaff = requireRoles(['admin', 'worker'],'Nepieciešamas noliktavas darbinieka tiesības.');
+const requireSorter = requireRoles(['admin', 'sorter'],'Nepieciešamas plauktu kārtotāja tiesības.');
 
 function isValidDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
@@ -998,10 +992,10 @@ app.post('/admin/users', requireAdmin, async (req, res) => {
     return res.status(400).json({ error: 'Nederīgi lietotāja dati.' });
   }
 
-  const temporaryPassword = crypto.randomBytes(18).toString('base64url');
+  const GenPassword = crypto.randomBytes(18).toString('base64url');
 
   try {
-    const passwordHash = await bcrypt.hash(temporaryPassword, 12);
+    const passwordHash = await bcrypt.hash(GenPassword, 12);
     const normalizedEmail = email.trim().toLowerCase();
     const [result] = await db.query(
       'INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)',
@@ -1009,8 +1003,8 @@ app.post('/admin/users', requireAdmin, async (req, res) => {
     );
 
     res.status(201).json({
-      message: 'Lietotājs izveidots. Nokopējiet pagaidu paroli tagad — vēlāk tā vairs netiks parādīta.',
-      temporaryPassword,
+      message: 'Lietotājs izveidots. Nokopējiet paroli tā vairs netiks parādīta.',
+      GenPassword: GenPassword,
       user: {
         id: result.insertId,
         name: name.trim(),

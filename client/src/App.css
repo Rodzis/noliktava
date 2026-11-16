@@ -1,3 +1,13 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 .App {
   min-height: 100vh;
 }
@@ -12,7 +22,6 @@
   top: 0;
   left: 0;
   z-index: 1;
-  box-sizing: border-box;
   width: 280px;
   min-height: 100vh;
   padding: 20px;
@@ -87,7 +96,6 @@
   min-height: 100vh;
   margin-left: 280px;
   padding: 32px 40px;
-  box-sizing: border-box;
   color: #374151;
   text-align: left;
 }
@@ -121,7 +129,6 @@
 .product-form textarea,
 .product-form select {
   width: 100%;
-  box-sizing: border-box;
   padding: 10px 12px;
   border: 1px solid #9ca3af;
   border-radius: 5px;
@@ -232,6 +239,197 @@ td button:hover {
 td button:disabled {
   cursor: wait;
   opacity: 0.6;
+}
+
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: linear-gradient(135deg, #eaf2f8 0%, #f8fbff 55%, #dceaf5 100%);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 2.5rem;
+  border: 1px solid #c8d8e6;
+  background: #fff;
+  text-align: left;
+}
+
+.login-card h1 {
+  margin: 0;
+  color: #28649b;
+  font-size: 1.75rem;
+}
+
+.login-subtitle {
+  margin: 0.25rem 0 1.5rem;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.login-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.login-form label > span {
+  font-size: 0.85rem;
+  color: #334155;
+  font-weight: 600;
+}
+
+.login-form input {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  font-size: 1rem;
+  color: #1f2937;
+  background: #fff;
+}
+
+.login-form input:focus {
+  outline: 3px solid rgb(40 100 155 / 16%);
+  border-color: #28649b;
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.password-wrap input {
+  padding-right: 4.5rem;
+}
+
+.toggle-btn {
+  position: absolute;
+  right: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  padding: 0;
+  color: #28649b;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.toggle-btn:hover {
+  color: #1e4f7a;
+}
+
+.submit-btn {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid #28649b;
+  background: #28649b;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.submit-btn:hover:not(:disabled) {
+  border-color: #1e4f7a;
+  background: #1e4f7a;
+}
+
+.submit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.login-error {
+  margin: 1rem 0 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    position: static;
+    width: 100%;
+    min-height: 0;
+    padding: 12px 16px;
+  }
+
+  .sidebar-brand {
+    padding: 4px 0 12px;
+    font-size: clamp(26px, 7vw, 34px);
+  }
+
+  .sidebar-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .sidebar-link {
+    width: auto;
+    flex: 1 1 140px;
+    min-height: 44px;
+    gap: 10px;
+    padding: 8px 10px;
+    justify-content: center;
+  }
+
+  .dashboard > main {
+    margin-left: 0;
+    width: 100%;
+    padding: 16px;
+  }
+
+  .product-form-section {
+    max-width: 100%;
+  }
+
+  .product-form {
+    padding: 16px;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  th, td {
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .sidebar-link {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+  }
+
+  .dashboard > main {
+    padding: 12px;
+  }
+
+  .login-card {
+    padding: 1.75rem;
+  }
 }
 
 
